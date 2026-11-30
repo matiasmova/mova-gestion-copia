@@ -114,7 +114,7 @@ export type GrupoObras = 'en_obra' | 'terminadas'
 const estadoMostrado = (o: { estado: string | null; porcentaje_avance?: number | string | null }) => (Number(o.porcentaje_avance) >= 100 && (o.estado ?? 'en_proceso') === 'en_proceso' ? 'finalizada' : o.estado) as EstadoObra | null
 const obraTerminada = (o: { estado: string | null; porcentaje_avance?: number | string | null }) => o.estado === 'finalizada' || o.estado === 'observacion' || Number(o.porcentaje_avance) >= 100
 
-function Obras({ obraAbrirId, onObraAbierta, onVerPresupuesto, conIA = false, grupo, embebido = false, busquedaExterna, onNuevoPresupuesto, soloVentanas = false, onCambio }: { soloVentanas?: boolean; onCambio?: () => void; onNuevoPresupuesto?: (obra: { id: number; cliente_id: number }) => void; busquedaExterna?: string; obraAbrirId?: number | null; onObraAbierta?: () => void; onVerPresupuesto?: (presupuestoId: number) => void; conIA?: boolean; grupo?: GrupoObras; embebido?: boolean } = {}) {
+function Obras({ obraAbrirId, onObraAbierta, onVerPresupuesto, conIA = false, grupo, embebido = false, busquedaExterna, onNuevoPresupuesto, soloVentanas = false, onCambio, revision = 0 }: { revision?: number; soloVentanas?: boolean; onCambio?: () => void; onNuevoPresupuesto?: (obra: { id: number; cliente_id: number }) => void; busquedaExterna?: string; obraAbrirId?: number | null; onObraAbierta?: () => void; onVerPresupuesto?: (presupuestoId: number) => void; conIA?: boolean; grupo?: GrupoObras; embebido?: boolean } = {}) {
   const puedeInformeIA = conIA
   const [obras, setObras] = useState<Obra[]>([])
   const [presupuestosObra, setPresupuestosObra] = useState<{ id: number; obra_id: number | null; total: number | string; estado: string; activo: boolean; titulo: string }[]>([])
@@ -265,7 +265,7 @@ function Obras({ obraAbrirId, onObraAbierta, onVerPresupuesto, conIA = false, gr
     }
 
     cargarDatos()
-  }, [actualizacion])
+  }, [actualizacion, revision])
 
   // Presupuesto aceptado de la obra abierta (el documento vivo).
   const presupuestoAceptado = obraSeguimiento
@@ -288,11 +288,15 @@ function Obras({ obraAbrirId, onObraAbierta, onVerPresupuesto, conIA = false, gr
   }, [presupuestoAceptado?.id, presupuestoAceptado?.total, seguTab, actualizacion])
 
   // Abrir automáticamente una obra cuando se llega desde otro módulo (ej. Finanzas)
+  const recargadaPara = useRef<number | null>(null)
   useEffect(() => {
-    if (obraAbrirId == null || obras.length === 0) return
+    if (obraAbrirId == null) { recargadaPara.current = null; return }
+    if (obras.length === 0) return
     const obra = obras.find((o) => o.id === obraAbrirId)
     if (obra) {
       abrirSeguimiento(obra); onObraAbierta?.()
+      // Se recargan los datos una vez: el presupuesto pudo cambiar en otra pantalla (por ejemplo, recién aceptado).
+      if (recargadaPara.current !== obraAbrirId) { recargadaPara.current = obraAbrirId; setActualizacion((v) => v + 1) }
       // Si se pidió algo puntual (ej. cobrar), se abre directo ese formulario.
       const op = tomarAccionObra(obra.id)
       if (op) elegirRegistro(op)
