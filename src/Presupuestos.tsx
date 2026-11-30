@@ -274,6 +274,8 @@ function Presupuestos({ presupuestoAbrirId, onPresupuestoAbierto, pedido, onPedi
     const enviado = nuevo === 'enviado' && p.estado !== 'enviado' ? { enviado_at: new Date().toISOString() } : {}
     setPresupuestos((prev) => prev.map((x) => (x.id === p.id ? { ...x, estado: nuevo, ...enviado } : x)))
     setFicha((f) => (f && f.id === p.id ? { ...f, estado: nuevo, ...enviado } : f))
+    // Avisa a Trabajos y a la obra que el estado cambió (así la obra ve el presupuesto aceptado).
+    onCambio?.()
     // Si se rechaza un presupuesto que ya tenía obra, se ofrece eliminarla.
     if (nuevo === 'rechazado' && p.obra_id != null && ofrecerEliminarObraVinculada) {
       const eliminada = await ofrecerEliminarObra(p.obra_id, 'El presupuesto pasó a Rechazado y tiene una obra vinculada.')
