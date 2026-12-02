@@ -201,6 +201,27 @@ export function PresupuestoVivoObra({ obraId, onCambio, onVerHistorial, onGananc
   const [mercado, setMercado] = useState<{ productos: ProductoAComparar[]; deItem: boolean } | null>(null)
   // Avance de cada ítem (columna "avance", fase 40). null = falta el SQL.
   const [avances, setAvances] = useState<Record<number, number> | null>({})
+  // Descripción de la obra ("¿Qué se va a hacer?"): la ve el cliente en el presupuesto.
+  const [descObra, setDescObra] = useState<string | null>(null)
+  const [descEstado, setDescEstado] = useState<'' | 'sin' | 'guardando' | 'ok' | 'error'>('')
+  const descGuardada = useRef<string | null>(null)
+  useEffect(() => {
+    let vigente = true
+    void supabase.from('obras').select('descripcion').eq('id', obraId).maybeSingle().then(({ data }) => {
+      if (!vigente) return
+      const t = (data as { descripcion?: string | null } | null)?.descripcion ?? ''
+      descGuardada.current = t; setDescObra(t)
+    })
+    return () => { vigente = false }
+  }, [obraId])
+  async function guardarDesc(texto?: string) {
+    const t = (texto ?? descObra ?? '').trim()
+    if (descObra == null || t === (descGuardada.current ?? '').trim()) { if (descEstado === 'sin') setDescEstado(''); return }
+    setDescEstado('guardando')
+    const { error: fallo } = await supabase.from('obras').update({ descripcion: t || null }).eq('id', obraId)
+    if (fallo) { console.error(fallo); setDescEstado('error'); return }
+    descGuardada.current = t; setDescEstado('ok')
+  }
   const [errorAv, setErrorAv] = useState('')
 
   useEffect(() => {
@@ -637,6 +658,15 @@ export function PresupuestoVivoObra({ obraId, onCambio, onVerHistorial, onGananc
       {(avanceObra ?? 0) > 0 && (avanceObra ?? 0) < 100 && <button type="button" onClick={() => void arrancarCon(Math.round(avanceObra ?? 0))}>Arrancar con todos en {Math.round(avanceObra ?? 0)}%<small>y después ajustás cada uno</small></button>}
       {errorAv && <p role="alert" className="oeError">{errorAv}</p>}
     </div>}
+    <div className="oeDesc">
+      <label htmlFor={`oeDesc${obraId}`}><b>📝 ¿Qué se va a hacer?</b><small>Lo ve el cliente en el presupuesto: «Usted ha solicitado cotización para…»</small></label>
+      <textarea id={`oeDesc${obraId}`} rows={3} value={descObra ?? ''} disabled={descObra == null} placeholder="Ej.: instalación de red WiFi Mesh para cubrir el salón, el parque y la cocina"
+        onChange={(e) => { setDescObra(e.target.value); setDescEstado('sin') }} onBlur={() => void guardarDesc()} />
+      <div className="oeDescPie">
+        <MejorarTextoIA texto={descObra ?? ''} tipo="servicio" contexto="Descripción general de la obra para el cliente" onCambiar={(t) => { setDescObra(t); void guardarDesc(t) }} />
+        <small className={descEstado === 'error' ? 'err' : ''}>{descEstado === 'guardando' ? 'Guardando…' : descEstado === 'ok' ? '✓ Guardado' : descEstado === 'error' ? 'No se pudo guardar' : descEstado === 'sin' ? 'Se guarda al salir del campo' : ''}</small>
+      </div>
+    </div>
     <small className="oeAyuda">Tocá un ítem para marcar su avance o cambiarlo (el cambio queda como modificación y el total se recalcula).</small>
     {pendientes.length > 0 && <p className="oeAviso pend">⏳ {pendientes.length === 1 ? '1 cambio espera' : `${pendientes.length} cambios esperan`} aprobación del cliente ({conSigno(totalPend)}). Todavía no suman.</p>}
 

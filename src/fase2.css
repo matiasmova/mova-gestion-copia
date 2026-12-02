@@ -4444,3 +4444,12 @@ html[data-tema="oscuro"] .is2{--is-panel:#181e28;--is-panel2:#1e2531;--is-linea:
 .dgTotal b.v{color:#7ee2a8}.dgTotal b.r{color:#ffb08a}
 .dgNota{margin:0;font-size:12px;color:#69707d;line-height:1.4}
 .dgCard>*{flex-shrink:0}
+/* Obra: descripción "¿Qué se va a hacer?" (la ve el cliente) */
+.oeDesc{display:flex;flex-direction:column;gap:6px;background:#f6f7f9;border-left:3px solid #e4740f;border-radius:12px;padding:12px 14px;margin:4px 0 8px}
+.oeDesc label{display:flex;flex-direction:column;gap:1px}
+.oeDesc label b{font-size:14px;color:#14171c}
+.oeDesc label small{font-size:12px;color:#69707d}
+.oeDesc textarea{font:inherit;font-size:15px;line-height:1.45;border:1px solid #e3e8ef;border-radius:10px;padding:9px 11px;background:#fff;color:#14171c;resize:vertical;width:100%}
+.oeDescPie{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.oeDescPie>small{font-size:12px;color:#1f7a4d;font-weight:700;padding-top:6px}
+.oeDescPie>small.err{color:#b42318}

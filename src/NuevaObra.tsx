@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import MejorarTextoIA from './MejorarTextoIA'
 import { supabase } from './supabase'
 
 type ClienteOpcion = {
@@ -243,16 +244,18 @@ function NuevaObra({
           </div>
 
           <label>
-            Descripción
+            ¿Qué se va a hacer?
+            <small className="gestionAyuda" style={{ margin: 0 }}>Sale en el presupuesto del cliente: «Usted ha solicitado cotización para…»</small>
             <textarea
               rows={4}
               value={formulario.descripcion}
               onChange={(evento) =>
                 actualizar('descripcion', evento.target.value)
               }
-              placeholder="Detalle general del trabajo..."
+              placeholder="Ej.: instalación de red WiFi Mesh para cubrir el salón, el parque y la cocina"
             />
           </label>
+          <MejorarTextoIA texto={formulario.descripcion} tipo="servicio" contexto="Descripción general de la obra para el cliente" onCambiar={(t) => actualizar('descripcion', t)} />
 
           {error && <p className="loginError">{error}</p>}
 
