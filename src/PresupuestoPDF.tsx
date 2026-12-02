@@ -72,7 +72,7 @@ export default function PresupuestoPDF({
 
   function descargar() {
     if (!archivoUrl) return
-    void fetch(archivoUrl).then((r) => r.blob()).then((b) => descargarArchivo(b, nombreArchivo(cliente, obra, presupuesto.id)))
+    void fetch(archivoUrl).then((r) => r.blob()).then((b) => descargarArchivo(b, nombreArchivo(cliente, obra, presupuesto.id, 'Presupuesto', datos.descripcion, datos.titulo)))
   }
 
   return (

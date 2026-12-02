@@ -104,7 +104,7 @@ export function lineasRecomendaciones(texto: string | null | undefined): string[
 }
 
 // Nombre del archivo: Cliente_Obra_fecha_código.pdf
-export const nombreArchivoPresupuesto = (d: Pick<DatosPdf, 'id' | 'cliente' | 'obra'>) => nombreArchivo(d.cliente, d.obra, d.id)
+export const nombreArchivoPresupuesto = (d: Pick<DatosPdf, 'id' | 'cliente' | 'obra'> & { titulo?: string; descripcion?: string | null }) => nombreArchivo(d.cliente, d.obra, d.id, 'Presupuesto', d.descripcion, d.titulo)
 
 // Color de marca en hex, usado también en la vista en pantalla.
 export const COLOR_MARCA_HEX = '#DE7015'
@@ -207,7 +207,8 @@ export async function generarPdfPresupuesto(entrada: DatosPdf, opciones: { compr
   // Título del documento (lo muestran los visores de PDF): "Presupuesto MV-XXXXX · Cliente · Trabajo".
   {
     const trabajo = d.obra && d.obra !== 'Sin obra asociada' ? d.obra : d.titulo
-    pdf.setTitle(`${opciones.soloPagos ? 'Informe de pagos' : 'Presupuesto'} ${codigoPresupuesto(d.id)} · ${d.cliente} · ${trabajo}`, { showInWindowTitleBar: true })
+    const que = d.descripcion?.trim() ? ` · ${d.descripcion.trim().replace(/\s+/g, ' ').slice(0, 80)}` : ''
+    pdf.setTitle(`${opciones.soloPagos ? 'Informe de pagos' : 'Presupuesto'} ${codigoPresupuesto(d.id)} · ${trabajo}${que}`, { showInWindowTitleBar: true })
     pdf.setAuthor(configActual().empresa.nombre)
   }
   const font = await pdf.embedFont(StandardFonts.Helvetica)

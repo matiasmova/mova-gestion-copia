@@ -30,7 +30,7 @@ export default function EstadoObraPDF({ obra, cliente, onCerrar }: Props) {
     return () => { vigente = false; if (url) URL.revokeObjectURL(url) }
   }, [obra.id, obra.nombre_obra, cliente])
 
-  const nombre = nombreArchivoPresupuesto({ id: listo?.datos.id ?? obra.id, cliente, obra: obra.nombre_obra })
+  const nombre = nombreArchivoPresupuesto(listo?.datos ?? { id: obra.id, cliente, obra: obra.nombre_obra })
 
   function descargar() {
     if (!listo) return
