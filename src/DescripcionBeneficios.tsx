@@ -74,7 +74,7 @@ export default function DescripcionBeneficios({ tabla, id, titulo, items, soloVe
   if (soloVer) {
     const d = (desc ?? '').trim()
     return <>
-      {d && <div className="dbSolic"><small>Usted ha solicitado cotización para:</small><p>{d}</p></div>}
+      {d && <div className="dbSolic"><small>Usted ha solicitado cotización para</small><p>{d}</p></div>}
       {beneficios.length > 0 && <div className="dbBen"><h4>Lo que ganás con este trabajo</h4>
         <div className="dbBenGrid">{beneficios.map((b, i) => <div key={i}><i aria-hidden>✓</i><span><b>{b.titulo}</b>{b.descripcion && <small>{b.descripcion}</small>}</span></div>)}</div></div>}
     </>

@@ -406,15 +406,16 @@ export async function generarPdfPresupuesto(entrada: DatosPdf, opciones: { compr
   for (const r of partir(soloPagos ? `Informe de pagos · ${d.titulo}` : d.titulo, F_GRANDE, CW, bold)) { lugar(22); texto(r, M, y, F_GRANDE, bold, OSCURO); y -= 20 }
   // "Usted ha solicitado cotización para": qué se va a hacer, en un recuadro.
   if (d.descripcion?.trim() && !soloPagos) {
-    const rs = partir(d.descripcion.trim(), F_TIT, CW - 30)
-    const alto = 30 + rs.length * 15.5
+    const rs = partir(d.descripcion.trim(), F_TIT + 0.5, CW - 30)
+    const alto = 32 + rs.length * 16
     lugar(alto + 10)
     y -= 4
     caja(M, y, CW, alto, { fondo: GRIS_CLARO, r: 8 })
     caja(M, y, 3, alto, { fondo: NARANJA, r: 1.5 })
-    texto('Usted ha solicitado cotización para:', M + 15, y - 16, F_CHICO + 0.5, bold, GRIS)
-    let yy = y - 32
-    for (const r of rs) { texto(r, M + 15, yy, F_TIT, font, TEXTO); yy -= 15.5 }
+    // Mismo estilo que los títulos de sección (mayúsculas espaciadas), en el naranja de la raya.
+    espaciado('USTED HA SOLICITADO COTIZACIÓN PARA', M + 15, y - 16, F_MINI + 0.6, NARANJA_OSC)
+    let yy = y - 33
+    for (const r of rs) { texto(r, M + 15, yy, F_TIT + 0.5, font, OSCURO); yy -= 16 }
     y -= alto + 6
   }
   // "Lo que ganás con este trabajo": cada beneficio con un tilde verde.
