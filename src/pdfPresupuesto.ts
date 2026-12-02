@@ -204,6 +204,12 @@ export async function generarPdfPresupuesto(entrada: DatosPdf, opciones: { compr
   const contacto = d.contacto ?? null
 
   const pdf = await PDFDocument.create()
+  // Título del documento (lo muestran los visores de PDF): "Presupuesto MV-XXXXX · Cliente · Trabajo".
+  {
+    const trabajo = d.obra && d.obra !== 'Sin obra asociada' ? d.obra : d.titulo
+    pdf.setTitle(`${opciones.soloPagos ? 'Informe de pagos' : 'Presupuesto'} ${codigoPresupuesto(d.id)} · ${d.cliente} · ${trabajo}`, { showInWindowTitleBar: true })
+    pdf.setAuthor(configActual().empresa.nombre)
+  }
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   let logo: Awaited<ReturnType<typeof pdf.embedPng>> | null = null

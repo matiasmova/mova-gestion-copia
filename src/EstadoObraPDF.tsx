@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { descargarArchivo } from './descargarArchivo'
 import { generarPdfPresupuesto, nombreArchivoPresupuesto, leerModoComprobantes, type DatosPdf } from './pdfPresupuesto'
 import { cargarDocumentoObra } from './documentoObra'
 import { asegurarLinkPago } from './pagoLink'
@@ -33,7 +34,7 @@ export default function EstadoObraPDF({ obra, cliente, onCerrar }: Props) {
 
   function descargar() {
     if (!listo) return
-    const a = document.createElement('a'); a.href = listo.url; a.download = nombre; a.click()
+    void descargarArchivo(listo.blob, nombre)
   }
 
   async function compartir() {

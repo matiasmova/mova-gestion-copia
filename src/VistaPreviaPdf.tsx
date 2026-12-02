@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { descargarArchivo } from './descargarArchivo'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
 // Vista previa de un PDF generado en la app, antes de descargarlo o compartirlo.
@@ -99,9 +100,7 @@ export default function VistaPreviaPdf({ titulo, generar, onCerrar }: Props) {
 
   function descargar() {
     if (!archivo) return
-    const url = URL.createObjectURL(archivo.blob)
-    const a = document.createElement('a'); a.href = url; a.download = archivo.nombre; a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 4000)
+    void descargarArchivo(archivo.blob, archivo.nombre, titulo)
   }
 
   async function compartir() {

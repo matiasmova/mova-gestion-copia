@@ -11,13 +11,13 @@ export function codigoPresupuesto(id: number): string {
   return `MV-${n.toString(36).toUpperCase().padStart(5, '0')}`
 }
 
+// Sin acentos ni símbolos raros (los ven bien todos los celulares y WhatsApp); deja los espacios.
 const limpiar = (s: string) =>
-  s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
+  s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-zA-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40)
 
-// Nombre de archivo: Cliente_Obra_fecha_código.pdf
-export function nombreArchivo(cliente: string, obra: string | null | undefined, id: number): string {
-  const partes = [limpiar(cliente || 'Cliente')]
+// Nombre de archivo: "Presupuesto MV-XXXXX - Cliente - Trabajo.pdf"
+export function nombreArchivo(cliente: string, obra: string | null | undefined, id: number, tipo = 'Presupuesto'): string {
+  const partes = [`${tipo} ${codigoPresupuesto(id)}`, limpiar(cliente || 'Cliente')]
   if (obra && obra !== 'Sin obra asociada') partes.push(limpiar(obra))
-  partes.push(new Date().toISOString().slice(0, 10), codigoPresupuesto(id))
-  return `${partes.filter(Boolean).join('_')}.pdf`
+  return `${partes.filter(Boolean).join(' - ')}.pdf`
 }

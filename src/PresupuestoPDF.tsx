@@ -1,4 +1,6 @@
+import { nombreArchivo } from './codigoPresupuesto'
 import { useEffect, useMemo, useState } from 'react'
+import { descargarArchivo } from './descargarArchivo'
 import DocumentoPresupuesto from './DocumentoPresupuesto'
 import {
   generarPdfPresupuesto,
@@ -70,10 +72,7 @@ export default function PresupuestoPDF({
 
   function descargar() {
     if (!archivoUrl) return
-    const enlace = document.createElement('a')
-    enlace.href = archivoUrl
-    enlace.download = `Presupuesto-${String(presupuesto.id).padStart(4, '0')}.pdf`
-    enlace.click()
+    void fetch(archivoUrl).then((r) => r.blob()).then((b) => descargarArchivo(b, nombreArchivo(cliente, obra, presupuesto.id)))
   }
 
   return (

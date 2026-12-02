@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { descargarArchivo } from './descargarArchivo'
 import { generarPdfPresupuesto, nombreArchivoPresupuesto, leerModoComprobantes, guardarModoComprobantes, type DatosPdf, type ModoComprobantes } from './pdfPresupuesto'
 import { cargarDocumentoObra, itemsParaMercado } from './documentoObra'
 import RecomendacionesUso from './RecomendacionesUso'
@@ -67,7 +68,7 @@ export default function PanelPresupuestoObra({ obra, cliente, version, onVerDocu
   const nombre = nombreArchivoPresupuesto({ id: datos?.id ?? obra.id, cliente, obra: obra.nombre_obra })
   function descargar() {
     if (!pdf) return
-    const a = document.createElement('a'); a.href = pdf.url; a.download = nombre; a.click()
+    void descargarArchivo(pdf.blob, nombre)
   }
   async function compartir() {
     if (!pdf) return
