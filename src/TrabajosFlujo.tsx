@@ -18,6 +18,7 @@ type Fila = {
   clave: string; etapa: EtapaFlujo; titulo: string; cliente: string; total: number; ganancia: number | null
   que: string; accion: string; urgencia: number; abrir: Abrir; buscar: string
   grupo: GrupoFlujo; cobrar: number; dias: number | null; avance: number | null
+  desc?: string // "¿Qué se va a hacer?": de la obra o, si no hay obra, del presupuesto
 }
 
 const GRUPOS: { k: GrupoFlujo; t: string; suma: (f: Fila) => number; sumaTxt: string; orden: (a: Fila, b: Fila) => number }[] = [
@@ -45,8 +46,8 @@ const diasDesde = (f: string | null | undefined) => (f ? Math.max(0, Math.floor(
 const haceDias = (d: number) => (d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`)
 const terminada = (o: { estado: string | null; porcentaje_avance: unknown }) => o.estado === 'finalizada' || o.estado === 'observacion' || num(o.porcentaje_avance) >= 100
 
-type Pres = { id: number; cliente_id: number; obra_id: number | null; titulo: string; estado: string; total: number; fecha: string | null; created_at: string | null; enviado_at?: string | null; pago_empleados_estimado?: number | null; activo: boolean | null }
-type Obra = { id: number; cliente_id: number; nombre_obra: string; estado: string | null; porcentaje_avance: number | null; activo: boolean | null }
+type Pres = { id: number; cliente_id: number; obra_id: number | null; titulo: string; descripcion?: string | null; estado: string; total: number; fecha: string | null; created_at: string | null; enviado_at?: string | null; pago_empleados_estimado?: number | null; activo: boolean | null }
+type Obra = { id: number; cliente_id: number; nombre_obra: string; descripcion?: string | null; estado: string | null; porcentaje_avance: number | null; activo: boolean | null }
 
 export default function TrabajosFlujo({ verPlata, busqueda, revision, onAbrir, onNuevo }: { verPlata: boolean; busqueda: string; revision: number; onAbrir: (a: Abrir) => void; onNuevo?: () => void }) {
   const [filas, setFilas] = useState<Fila[] | null>(null)
@@ -58,11 +59,11 @@ export default function TrabajosFlujo({ verPlata, busqueda, revision, onAbrir, o
     let vigente = true
     void (async () => {
       setError('')
-      const conEst = 'id,cliente_id,obra_id,titulo,estado,total,fecha,created_at,activo,pago_empleados_estimado'
+      const conEst = 'id,cliente_id,obra_id,titulo,descripcion,estado,total,fecha,created_at,activo,pago_empleados_estimado'
       let rP = await supabase.from('presupuestos').select(conEst).eq('activo', true)
-      if (rP.error) rP = await supabase.from('presupuestos').select('id,cliente_id,obra_id,titulo,estado,total,fecha,created_at,activo').eq('activo', true) as typeof rP
+      if (rP.error) rP = await supabase.from('presupuestos').select('id,cliente_id,obra_id,titulo,descripcion,estado,total,fecha,created_at,activo').eq('activo', true) as typeof rP
       const [rO, rC, rPa, rAd, rCo, rSeg] = await Promise.all([
-        supabase.from('obras').select('id,cliente_id,nombre_obra,estado,porcentaje_avance,activo').eq('activo', true),
+        supabase.from('obras').select('id,cliente_id,nombre_obra,descripcion,estado,porcentaje_avance,activo').eq('activo', true),
         supabase.from('Clientes').select('id,nombre,apellido'),
         supabase.from('pagos').select('obra_id,presupuesto_id,monto'),
         supabase.from('adicionales').select('obra_id,importe,estado,tipo'),
@@ -110,7 +111,8 @@ export default function TrabajosFlujo({ verPlata, busqueda, revision, onAbrir, o
       for (const p of pres) {
         const obra = p.obra_id != null ? obras.find((o) => o.id === p.obra_id) : undefined
         const cli = nombreCli(p.cliente_id)
-        const base = { cliente: cli, total: p.total, ganancia: ganancia([p], null), buscar: `${p.titulo} ${cli} ${obra?.nombre_obra ?? ''}`.toLowerCase() }
+        const desc = (obra?.descripcion?.trim() || p.descripcion?.trim() || undefined)
+        const base = { cliente: cli, total: p.total, ganancia: ganancia([p], null), desc, buscar: `${p.titulo} ${cli} ${obra?.nombre_obra ?? ''} ${desc ?? ''}`.toLowerCase() }
         if (p.estado === 'borrador') {
           const d = diasDesde(p.created_at ?? p.fecha)
           out.push({ ...base, clave: `p${p.id}`, etapa: 'arm', titulo: p.titulo, que: `Falta enviarlo · creado ${haceDias(d)}`, accion: 'Enviar', urgencia: d >= 2 ? 2 : 1, abrir: { tipo: 'presupuesto', id: p.id }, grupo: 'enviar', cobrar: 0, dias: d, avance: null })
@@ -131,7 +133,7 @@ export default function TrabajosFlujo({ verPlata, busqueda, revision, onAbrir, o
         const fin = terminada(o)
         const cobrar = c.pendienteHoy
         const fila: Fila = {
-          clave: `o${o.id}`, etapa: fin ? 'ter' : 'obr', titulo: o.nombre_obra, cliente: cli, total: c.valor + c.extras, ganancia: ganancia(suyos, o.id), buscar: `${o.nombre_obra} ${cli}`.toLowerCase(),
+          clave: `o${o.id}`, etapa: fin ? 'ter' : 'obr', titulo: o.nombre_obra, cliente: cli, total: c.valor + c.extras, ganancia: ganancia(suyos, o.id), desc: o.descripcion?.trim() || suyos.find((x) => x.descripcion?.trim())?.descripcion?.trim() || undefined, buscar: `${o.nombre_obra} ${cli} ${o.descripcion ?? ''}`.toLowerCase(),
           abrir: { tipo: 'obra', id: o.id },
           que: fin ? (c.saldo > 0.5 ? `Terminada · falta cobrar ${pesos(c.saldo)}` : 'Cobrado completo') : cobrar > 0.5 ? `${av}% hecho · cobrar ${pesos(cobrar)}` : `${av}% hecho · al día`,
           accion: (fin ? c.saldo : cobrar) > 0.5 ? 'Cobrar' : fin ? 'Ver' : 'Avance',
@@ -144,7 +146,7 @@ export default function TrabajosFlujo({ verPlata, busqueda, revision, onAbrir, o
       // Obras activas sin presupuesto todavía.
       for (const o of obrasSinPresupuesto(obras, pres)) {
         const cli = nombreCli(o.cliente_id)
-        out.push({ clave: `n${o.id}`, etapa: 'arm', titulo: o.nombre_obra, cliente: cli, total: 0, ganancia: null, que: 'Obra sin presupuesto todavía', accion: 'Armar', urgencia: 2, abrir: { tipo: 'nuevo', obraId: o.id, clienteId: o.cliente_id }, buscar: `${o.nombre_obra} ${cli}`.toLowerCase(), grupo: 'enviar', cobrar: 0, dias: null, avance: null })
+        out.push({ clave: `n${o.id}`, etapa: 'arm', titulo: o.nombre_obra, cliente: cli, total: 0, desc: o.descripcion?.trim() || undefined, ganancia: null, que: 'Obra sin presupuesto todavía', accion: 'Armar', urgencia: 2, abrir: { tipo: 'nuevo', obraId: o.id, clienteId: o.cliente_id }, buscar: `${o.nombre_obra} ${cli}`.toLowerCase(), grupo: 'enviar', cobrar: 0, dias: null, avance: null })
       }
       setFilas(verPlata ? out : out.filter((f) => f.etapa === 'obr' || f.etapa === 'ter'))
     })()
@@ -165,7 +167,7 @@ export default function TrabajosFlujo({ verPlata, busqueda, revision, onAbrir, o
       : f.grupo === 'obra' && f.avance != null ? <span className="tfAvance">{f.avance}% hecho<i aria-hidden><i style={{ width: `${Math.min(100, f.avance)}%` }} /></i></span>
       : <span className="tfQue">{f.que}</span>
     return <button key={f.clave} type="button" className={`tfFila2 g-${f.grupo} et-${f.etapa}`} onClick={() => onAbrir(f.abrir)}>
-      <span className="tfInfo"><b>{f.cliente || f.titulo}</b>{f.cliente && <small className="tfObra">{f.titulo}</small>}</span>
+      <span className="tfInfo"><b>{f.cliente || f.titulo}</b>{f.cliente && <small className="tfObra">{f.titulo}</small>}{f.desc && <em className="tfDesc">{f.desc}</em>}</span>
       {verPlata && f.total > 0 ? <span className="tfPlata"><b>{pesos(f.total)}</b>{f.ganancia != null && <small className={f.ganancia < 0 ? 'neg' : ''}>ganás {corto(f.ganancia)}</small>}</span> : <span />}
       <span className="tfPie">{estado}<span className="tfAcc">{f.accion}</span></span>
     </button>
