@@ -345,6 +345,28 @@ export default function Agenda({ pedido, onPedidoAtendido, tareas = [], cargando
     if (e) setForm({ evento: e })
     else setForm({ evento: { id: 0, titulo: x.tarea?.agendar ?? x.sugerencia?.agendar ?? x.titulo, detalle: notaDe(x), fecha: manana, hora: '10:00', tipo: x.sugerencia?.tipo ?? 'recordatorio', lugar: null, obra_id: x.tarea?.obra_id ?? x.sugerencia?.obra_id ?? null, cliente_id: null, completado: false, aviso_min: 60 } })
   }
+  // Descripción de cada trabajo ("¿Qué se va a hacer?"): la de la obra o, si no hay obra, la del presupuesto.
+  const obraDeItem = (x: ItemPH) => x.tarea?.obra_id ?? x.sugerencia?.obra_id ?? x.evento?.obra_id ?? null
+  const presDeItem = (x: ItemPH) => { const m = /^(?:b-|sin-obra-|sug-p)(\d+)$/.exec(x.clave); return m ? Number(m[1]) : null }
+  const idsObras = Array.from(new Set(items.map(obraDeItem).filter((v): v is number => v != null))).sort((a, b) => a - b).join(',')
+  const idsPres = Array.from(new Set(items.map(presDeItem).filter((v): v is number => v != null))).sort((a, b) => a - b).join(',')
+  const [descs, setDescs] = useState<{ o: Record<number, string>; p: Record<number, string> }>({ o: {}, p: {} })
+  useEffect(() => {
+    let vigente = true
+    const ob = idsObras ? idsObras.split(',').map(Number) : [], pr = idsPres ? idsPres.split(',').map(Number) : []
+    if (!ob.length && !pr.length) return
+    void Promise.all([
+      ob.length ? supabase.from('obras').select('id, descripcion').in('id', ob) : Promise.resolve({ data: [] }),
+      pr.length ? supabase.from('presupuestos').select('id, descripcion').in('id', pr) : Promise.resolve({ data: [] }),
+    ]).then(([a, b]) => {
+      if (!vigente) return
+      const mapa = (l: unknown) => Object.fromEntries(((l ?? []) as { id: number; descripcion: string | null }[]).filter((x) => x.descripcion?.trim()).map((x) => [x.id, x.descripcion!.trim()]))
+      setDescs({ o: mapa(a.data), p: mapa(b.data) })
+    })
+    return () => { vigente = false }
+  }, [idsObras, idsPres])
+  const descDe = (x: ItemPH) => { const o = obraDeItem(x); if (o != null && descs.o[o]) return descs.o[o]; const p = presDeItem(x); return p != null ? descs.p[p] ?? null : null }
+
   // A dónde lleva "Ir a la obra": la obra del pendiente o, si es un presupuesto sin obra, el presupuesto.
   const destinoDe = (x: ItemPH): { t: string; f: () => void } | null => {
     const k = x.clave
@@ -368,6 +390,7 @@ export default function Agenda({ pedido, onPedidoAtendido, tareas = [], cargando
         <button type="button" className="ph3Tx" onClick={() => setHoja(x.clave)}>
           <b>{x.cliente || x.titulo}{x.grupo === 'atr' ? <i className="r">atrasado</i> : deHoy ? <i className="h">hoy</i> : null}{e && claveOrigen(e) ? <i>agendado</i> : null}</b>
           <small>{x.cliente ? x.sub ?? x.detalle : x.detalle}</small>
+          {(() => { const d = descDe(x); return d ? <em className="ph3Desc">{d}</em> : null })()}
         </button>
         {x.monto ? <span className="ph3Monto">{moneda(x.monto)}</span> : <span />}
         <span className={`ph3Btns${obraDe ? " dos" : ""}`}>
