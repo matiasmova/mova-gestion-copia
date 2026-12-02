@@ -12,10 +12,15 @@ export async function cargarDocumentoObra(obra: { id: number; nombre_obra: strin
   if (r.error) throw r.error
   const p = r.data?.find((x) => x.activo !== false)
   if (!p) throw new Error('Esta obra no tiene un presupuesto aceptado activo. Vinculá uno para generar el documento.')
-  const it = await supabase.from('presupuesto_items').select('*').eq('presupuesto_id', p.id).order('orden')
+  const [it, ob] = await Promise.all([
+    supabase.from('presupuesto_items').select('*').eq('presupuesto_id', p.id).order('orden'),
+    supabase.from('obras').select('descripcion').eq('id', obra.id).maybeSingle(),
+  ])
   if (it.error) throw it.error
+  // "Usted ha solicitado cotización para": la descripción de la obra (si está), si no la del presupuesto.
+  const descObra = ((ob.data as { descripcion?: string | null } | null)?.descripcion ?? '').trim()
   const base: DatosPdf = {
-    id: Number(p.id), titulo: p.titulo, descripcion: p.descripcion ?? null, fecha: p.fecha,
+    id: Number(p.id), titulo: p.titulo, descripcion: descObra || p.descripcion || null, fecha: p.fecha,
     validez_dias: p.validez_dias ?? null, notas: p.notas ?? null, total: Number(p.total), subtotal: Number(p.subtotal), descuento: Number(p.descuento),
     items: (it.data ?? []).map((i) => ({ ...i, cantidad: Number(i.cantidad), precio_unitario: Number(i.precio_unitario), costo_unitario: Number(i.costo_unitario || 0), descuento_pct: Number(i.descuento_pct || 0) })) as ItemPresupuesto[],
     cliente, obra: obra.nombre_obra, soluciones: normalizarSoluciones(p.soluciones),

@@ -380,8 +380,21 @@ export async function generarPdfPresupuesto(entrada: DatosPdf, opciones: { compr
   y -= altoPartes + 24
 
   // ---------- Título y descripción ----------
+  if (!soloPagos) { espaciado(hayObra ? 'NOMBRE DE LA OBRA' : 'TRABAJO', M, y + 2, F_MINI, GRIS); y -= 16 }
   for (const r of partir(soloPagos ? `Informe de pagos · ${d.titulo}` : d.titulo, F_GRANDE, CW, bold)) { lugar(22); texto(r, M, y, F_GRANDE, bold, OSCURO); y -= 20 }
-  if (d.descripcion && !soloPagos) { y += 3; for (const r of partir(d.descripcion, F_TIT, CW)) { lugar(16); texto(r, M, y, F_TIT, font, GRIS); y -= 16 } }
+  // "Usted ha solicitado cotización para": qué se va a hacer, en un recuadro.
+  if (d.descripcion?.trim() && !soloPagos) {
+    const rs = partir(d.descripcion.trim(), F_TIT, CW - 30)
+    const alto = 30 + rs.length * 15.5
+    lugar(alto + 10)
+    y -= 4
+    caja(M, y, CW, alto, { fondo: GRIS_CLARO, r: 8 })
+    caja(M, y, 3, alto, { fondo: NARANJA, r: 1.5 })
+    texto('Usted ha solicitado cotización para:', M + 15, y - 16, F_CHICO + 0.5, bold, GRIS)
+    let yy = y - 32
+    for (const r of rs) { texto(r, M + 15, yy, F_TIT, font, TEXTO); yy -= 15.5 }
+    y -= alto + 6
+  }
   y -= 8
 
   // ---------- Cifras principales ----------
