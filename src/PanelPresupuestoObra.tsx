@@ -65,7 +65,7 @@ export default function PanelPresupuestoObra({ obra, cliente, version, onVerDocu
     return () => { vigente = false; if (url) URL.revokeObjectURL(url) }
   }, [obra.id, obra.nombre_obra, cliente, version, revision, modoComp]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const nombre = nombreArchivoPresupuesto({ id: datos?.id ?? obra.id, cliente, obra: obra.nombre_obra })
+  const nombre = nombreArchivoPresupuesto(datos ?? { id: obra.id, cliente, obra: obra.nombre_obra })
   function descargar() {
     if (!pdf) return
     void descargarArchivo(pdf.blob, nombre)

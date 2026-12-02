@@ -235,7 +235,7 @@ export default function PresupuestoFicha({
   const datosDoc = preparado?.datos ?? null
   const estadoObra = listo?.datos.estado ?? null
   const estTrabajo = estadoTrabajo(presupuesto.estado, presupuesto.obra_id != null ? obraEtapa ?? { estado: 'en_proceso', porcentaje_avance: 0 } : null, estadoObra ? Math.max(0, estadoObra.saldoTotal) + estadoObra.gastoExtraPendiente : 0)
-  const nombrePdf = nombreArchivoPresupuesto({ id: presupuesto.id, cliente, obra })
+  const nombrePdf = nombreArchivoPresupuesto(listo?.datos ?? { id: presupuesto.id, cliente, obra, titulo: presupuesto.titulo })
 
   useEffect(() => { setObraForm({ direccion: '', localidad: '', fecha_inicio: '', fecha_fin_estimada: '' }) }, [presupuesto.id])
 

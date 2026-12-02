@@ -12,12 +12,22 @@ export function codigoPresupuesto(id: number): string {
 }
 
 // Sin acentos ni símbolos raros (los ven bien todos los celulares y WhatsApp); deja los espacios.
-const limpiar = (s: string) =>
-  s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-zA-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40)
+const limpiar = (s: string, max = 40) =>
+  s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-zA-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
 
-// Nombre de archivo: "Presupuesto MV-XXXXX - Cliente - Trabajo.pdf"
-export function nombreArchivo(cliente: string, obra: string | null | undefined, id: number, tipo = 'Presupuesto'): string {
-  const partes = [`${tipo} ${codigoPresupuesto(id)}`, limpiar(cliente || 'Cliente')]
-  if (obra && obra !== 'Sin obra asociada') partes.push(limpiar(obra))
+// Lo que se va a hacer, corto (hasta ~90 letras, sin cortar palabras).
+const corto = (s: string, max = 90) => {
+  const t = limpiar(s, max * 2)
+  if (t.length <= max) return t
+  const c = t.slice(0, max)
+  return c.slice(0, c.lastIndexOf(' ') > 20 ? c.lastIndexOf(' ') : max).trim()
+}
+
+// Nombre de archivo: "Presupuesto MV-XXXXX - Obra - Qué se va a hacer.pdf"
+// (sin obra: el título del trabajo o el cliente).
+export function nombreArchivo(cliente: string, obra: string | null | undefined, id: number, tipo = 'Presupuesto', descripcion?: string | null, titulo?: string | null): string {
+  const trabajo = obra && obra !== 'Sin obra asociada' ? obra : titulo || cliente || 'Trabajo'
+  const partes = [`${tipo} ${codigoPresupuesto(id)}`, limpiar(trabajo)]
+  if (descripcion?.trim()) partes.push(corto(descripcion.trim()))
   return `${partes.filter(Boolean).join(' - ')}.pdf`
 }

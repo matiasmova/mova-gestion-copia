@@ -1508,7 +1508,7 @@ function Obras({ obraAbrirId, onObraAbierta, onVerPresupuesto, conIA = false, gr
             const datos = await cargarDocumentoObra(informePagos, cli)
             const linkPago = await asegurarLinkPago(datos).catch(() => null)
             const blob = await generarPdfPresupuesto(datos, { soloPagos: true, comprobantes: leerModoComprobantes(), linkPago })
-            return { blob, nombre: nombreArchivo(cli, informePagos.nombre_obra, datos.id, 'Informe de pagos') }
+            return { blob, nombre: nombreArchivo(cli, informePagos.nombre_obra, datos.id, 'Informe de pagos', datos.descripcion, datos.titulo) }
           }} />
       )}
       {informeObra && (
