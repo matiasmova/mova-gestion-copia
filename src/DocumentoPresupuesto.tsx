@@ -345,8 +345,8 @@ export default function DocumentoPresupuesto({ datos, embebido = false }: Props)
       <div style={{ color: GRIS, fontSize: '10px', fontWeight: 700, letterSpacing: '1.4px', margin: '22px 0 0' }}>{d.obra && d.obra !== 'Sin obra asociada' ? 'NOMBRE DE LA OBRA' : 'TRABAJO'}</div>
       <h3 style={{ fontSize: '22px', fontWeight: 700, color: OSCURO, margin: '2px 0 3px', overflowWrap: 'anywhere' }}>{d.titulo}</h3>
       {d.descripcion?.trim() && <div style={{ background: '#F6F7F9', borderLeft: `3px solid ${NARANJA}`, borderRadius: '10px', padding: '12px 14px', margin: '4px 0 0' }}>
-        <div style={{ color: GRIS, fontSize: '12px', fontWeight: 700, marginBottom: '3px' }}>Usted ha solicitado cotización para:</div>
-        <p style={{ margin: 0, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{d.descripcion.trim()}</p>
+        <div style={{ color: '#A85008', fontSize: '10.5px', fontWeight: 800, letterSpacing: '1.4px', textTransform: 'uppercase', marginBottom: '5px' }}>Usted ha solicitado cotización para</div>
+        <p style={{ margin: 0, color: OSCURO, fontSize: '15px', lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{d.descripcion.trim()}</p>
       </div>}
 
       {/* Cifras principales */}

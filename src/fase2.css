@@ -4483,3 +4483,5 @@ html[data-tema="oscuro"] .is2{--is-panel:#181e28;--is-panel2:#1e2531;--is-linea:
 .oeBenFila .oeBenIA .mtIABoton{font-size:12px;padding:5px 12px}
 .oeBenFila textarea{field-sizing:content;min-height:2.8em}
 .oeBenFila textarea.oeBenTit{grid-column:1;font-weight:800;font-size:14.5px;color:#14171c;min-height:1.6em;resize:none}
+.dbSolic small{font-size:10.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#a85008;margin-bottom:5px}
+.dbSolic p{font-size:15px;color:#14171c;line-height:1.5}
