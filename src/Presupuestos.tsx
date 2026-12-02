@@ -303,6 +303,13 @@ function Presupuestos({ presupuestoAbrirId, onPresupuestoAbierto, pedido, onPedi
     }).select('id').single()
     if (errObra || !obraNueva) { console.error(errObra); window.alert('No se pudo crear la obra.'); setConvirtiendo(null); return null }
     const { error: errVinc } = await supabase.from('presupuestos').update({ obra_id: obraNueva.id }).eq('id', p.id)
+    // Los beneficios cargados en el presupuesto pasan a la obra (si existen las columnas).
+    const rb = await supabase.from('presupuestos').select('beneficios').eq('id', p.id).maybeSingle()
+    const ben = (rb.data as { beneficios?: unknown } | null)?.beneficios
+    if (!rb.error && Array.isArray(ben) && ben.length) {
+      const { error: errBen } = await supabase.from('obras').update({ beneficios: ben }).eq('id', obraNueva.id)
+      if (errBen) console.error(errBen)
+    }
     if (errVinc) { console.error(errVinc); window.alert('La obra se creó pero no se pudo vincular el presupuesto.') }
     setConvirtiendo(null)
     await cargarDatos()

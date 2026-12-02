@@ -1,15 +1,10 @@
 import { supabase } from './supabase'
 import { completarDatosDocumento, type DatosPdf } from './pdfPresupuesto'
 import { normalizarSoluciones } from './presupuestoSoluciones'
+import { normalizarBeneficios } from './DescripcionBeneficios'
 import { importeNeto } from './presupuestoCalculos'
 import type { ItemPresupuesto } from './NuevoPresupuesto'
 import type { ProductoAComparar } from './CompararMercado'
-
-// Beneficios guardados en la obra (jsonb): [{ titulo, descripcion }].
-export function normalizarBeneficios(v: unknown): { titulo: string; descripcion: string }[] {
-  if (!Array.isArray(v)) return []
-  return v.map((x) => ({ titulo: String((x as { titulo?: unknown })?.titulo ?? '').trim(), descripcion: String((x as { descripcion?: unknown })?.descripcion ?? '').trim() })).filter((x) => x.titulo)
-}
 
 // Datos completos del documento del cliente de una obra (presupuesto aceptado
 // + estado de obra). Lo usan el panel de la obra y la vista del documento.
@@ -26,7 +21,8 @@ export async function cargarDocumentoObra(obra: { id: number; nombre_obra: strin
   if (it.error) throw it.error
   // "Usted ha solicitado cotización para": la descripción de la obra (si está), si no la del presupuesto.
   const descObra = ((ob.data as { descripcion?: string | null } | null)?.descripcion ?? '').trim()
-  const beneficios = normalizarBeneficios((ob.data as { beneficios?: unknown } | null)?.beneficios)
+  const benObra = normalizarBeneficios((ob.data as { beneficios?: unknown } | null)?.beneficios)
+  const beneficios = benObra.length ? benObra : normalizarBeneficios((p as { beneficios?: unknown }).beneficios)
   const base: DatosPdf = {
     id: Number(p.id), titulo: p.titulo, descripcion: descObra || p.descripcion || null, fecha: p.fecha,
     validez_dias: p.validez_dias ?? null, notas: p.notas ?? null, total: Number(p.total), subtotal: Number(p.subtotal), descuento: Number(p.descuento),

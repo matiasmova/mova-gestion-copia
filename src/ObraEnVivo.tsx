@@ -1,6 +1,5 @@
 import GananciaTrabajo from './GananciaTrabajo'
-import { normalizarBeneficios } from './documentoObra'
-import { pedirAsistente } from './asistenteIA'
+import DescripcionBeneficios from './DescripcionBeneficios'
 import CargarPago from './CargarPago'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
@@ -203,57 +202,7 @@ export function PresupuestoVivoObra({ obraId, onCambio, onVerHistorial, onGananc
   const [mercado, setMercado] = useState<{ productos: ProductoAComparar[]; deItem: boolean } | null>(null)
   // Avance de cada ítem (columna "avance", fase 40). null = falta el SQL.
   const [avances, setAvances] = useState<Record<number, number> | null>({})
-  // Descripción de la obra ("¿Qué se va a hacer?"): la ve el cliente en el presupuesto.
-  const [descObra, setDescObra] = useState<string | null>(null)
-  const [descEstado, setDescEstado] = useState<'' | 'sin' | 'guardando' | 'ok' | 'error'>('')
-  const descGuardada = useRef<string | null>(null)
-  useEffect(() => {
-    let vigente = true
-    void (async () => {
-      let r = await supabase.from('obras').select('descripcion, beneficios').eq('id', obraId).maybeSingle()
-      // Sin el SQL de la fase 46 no existe la columna de beneficios: se carga solo la descripción.
-      if (r.error) { setFaltaSqlBen(true); r = await supabase.from('obras').select('descripcion').eq('id', obraId).maybeSingle() as typeof r }
-      if (!vigente) return
-      const fila = r.data as { descripcion?: string | null; beneficios?: unknown } | null
-      const t = fila?.descripcion ?? ''
-      descGuardada.current = t; setDescObra(t)
-      setBeneficios(normalizarBeneficios(fila?.beneficios))
-    })()
-    return () => { vigente = false }
-  }, [obraId])
-  // "Lo que ganás con este trabajo": beneficios que ve el cliente (fase 46).
-  const [beneficios, setBeneficios] = useState<{ titulo: string; descripcion: string }[]>([])
-  const [faltaSqlBen, setFaltaSqlBen] = useState(false)
-  const [benEstado, setBenEstado] = useState<'' | 'pensando' | 'guardando' | 'ok' | 'error'>('')
-  const [benError, setBenError] = useState('')
-  async function guardarBeneficios(lista = beneficios) {
-    if (faltaSqlBen) return
-    setBenEstado('guardando')
-    const limpia = lista.map((b) => ({ titulo: b.titulo.trim(), descripcion: b.descripcion.trim() })).filter((b) => b.titulo)
-    const { error: fallo } = await supabase.from('obras').update({ beneficios: limpia }).eq('id', obraId)
-    if (fallo) { console.error(fallo); if (/beneficios/.test(fallo.message)) setFaltaSqlBen(true); setBenEstado('error'); return }
-    setBenEstado('ok')
-  }
-  async function redactarBeneficios() {
-    setBenError(''); setBenEstado('pensando')
-    try {
-      const r = await pedirAsistente<{ beneficios: { titulo: string; descripcion: string }[] }>({ accion: 'beneficios', titulo: presus[0]?.titulo ?? '', descripcion: descObra ?? '', items: items.map((it) => it.descripcion.split('\n')[0]).slice(0, 30) })
-      if (!r.beneficios?.length) { setBenError('La IA no propuso beneficios. Probá de nuevo.'); setBenEstado(''); return }
-      setBeneficios(r.beneficios)
-      await guardarBeneficios(r.beneficios)
-    } catch (e) {
-      const m = (e as Error).message
-      setBenError(/desconocida/i.test(m) ? 'Falta publicar la función "asistente-ia" actualizada en Supabase.' : m); setBenEstado('')
-    }
-  }
-  async function guardarDesc(texto?: string) {
-    const t = (texto ?? descObra ?? '').trim()
-    if (descObra == null || t === (descGuardada.current ?? '').trim()) { if (descEstado === 'sin') setDescEstado(''); return }
-    setDescEstado('guardando')
-    const { error: fallo } = await supabase.from('obras').update({ descripcion: t || null }).eq('id', obraId)
-    if (fallo) { console.error(fallo); setDescEstado('error'); return }
-    descGuardada.current = t; setDescEstado('ok')
-  }
+
   const [errorAv, setErrorAv] = useState('')
 
   useEffect(() => {
@@ -690,30 +639,7 @@ export function PresupuestoVivoObra({ obraId, onCambio, onVerHistorial, onGananc
       {(avanceObra ?? 0) > 0 && (avanceObra ?? 0) < 100 && <button type="button" onClick={() => void arrancarCon(Math.round(avanceObra ?? 0))}>Arrancar con todos en {Math.round(avanceObra ?? 0)}%<small>y después ajustás cada uno</small></button>}
       {errorAv && <p role="alert" className="oeError">{errorAv}</p>}
     </div>}
-    <div className="oeDesc">
-      <label htmlFor={`oeDesc${obraId}`}><b>📝 ¿Qué se va a hacer?</b><small>Lo ve el cliente en el presupuesto: «Usted ha solicitado cotización para…»</small></label>
-      <textarea id={`oeDesc${obraId}`} rows={3} value={descObra ?? ''} disabled={descObra == null} placeholder="Ej.: instalación de red WiFi Mesh para cubrir el salón, el parque y la cocina"
-        onChange={(e) => { setDescObra(e.target.value); setDescEstado('sin') }} onBlur={() => void guardarDesc()} />
-      <div className="oeDescPie">
-        <MejorarTextoIA texto={descObra ?? ''} tipo="servicio" contexto="Descripción general de la obra para el cliente" onCambiar={(t) => { setDescObra(t); void guardarDesc(t) }} />
-        <small className={descEstado === 'error' ? 'err' : ''}>{descEstado === 'guardando' ? 'Guardando…' : descEstado === 'ok' ? '✓ Guardado' : descEstado === 'error' ? 'No se pudo guardar' : descEstado === 'sin' ? 'Se guarda al salir del campo' : ''}</small>
-      </div>
-    </div>
-    <div className="oeBen">
-      <div className="oeBenCab"><span><b>✅ Lo que ganás con este trabajo</b><small>Beneficios que ve el cliente en el presupuesto</small></span>
-        <button type="button" className="mtIABoton" disabled={benEstado === 'pensando' || faltaSqlBen} onClick={() => void redactarBeneficios()}>{benEstado === 'pensando' ? '✨ Redactando…' : beneficios.length ? '✨ Volver a redactar' : '✨ Redactar con IA'}</button></div>
-      {faltaSqlBen && <p className="oeError" role="status">Para guardar los beneficios falta correr en Supabase el SQL «fase 46» (beneficios de la obra).</p>}
-      {benError && <p className="oeError" role="alert">{benError}</p>}
-      {beneficios.map((b, i) => <div key={i} className="oeBenFila">
-        <input aria-label={`Beneficio ${i + 1}`} value={b.titulo} placeholder="Ej.: WiFi en todo el salón" onChange={(e) => setBeneficios((l) => l.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)))} onBlur={() => void guardarBeneficios()} />
-        <textarea aria-label={`Detalle del beneficio ${i + 1}`} rows={2} value={b.descripcion} placeholder="Qué gana el cliente con esto" onChange={(e) => setBeneficios((l) => l.map((x, j) => (j === i ? { ...x, descripcion: e.target.value } : x)))} onBlur={() => void guardarBeneficios()} />
-        <button type="button" aria-label="Quitar beneficio" onClick={() => { const l = beneficios.filter((_, j) => j !== i); setBeneficios(l); void guardarBeneficios(l) }}>✕</button>
-      </div>)}
-      <div className="oeDescPie">
-        <button type="button" className="oeBenMas" disabled={faltaSqlBen} onClick={() => setBeneficios((l) => [...l, { titulo: '', descripcion: '' }])}>＋ Agregar un beneficio</button>
-        <small className={benEstado === 'error' ? 'err' : ''}>{benEstado === 'guardando' ? 'Guardando…' : benEstado === 'ok' ? '✓ Guardado' : benEstado === 'error' ? 'No se pudo guardar' : beneficios.length ? '' : 'Si no hay beneficios, no sale en el PDF'}</small>
-      </div>
-    </div>
+    <DescripcionBeneficios tabla="obras" id={obraId} titulo={presus[0]?.titulo ?? ''} items={items.map((it) => it.descripcion.split('\n')[0])} />
     <small className="oeAyuda">Tocá un ítem para marcar su avance o cambiarlo (el cambio queda como modificación y el total se recalcula).</small>
     {pendientes.length > 0 && <p className="oeAviso pend">⏳ {pendientes.length === 1 ? '1 cambio espera' : `${pendientes.length} cambios esperan`} aprobación del cliente ({conSigno(totalPend)}). Todavía no suman.</p>}
 
