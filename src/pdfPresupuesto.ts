@@ -41,6 +41,8 @@ export type DatosPdf = {
   contacto?: DatosContacto | null
   // "Formas de uso y recomendaciones": solo si se eligió incluirlas (null = no van).
   recomendaciones?: string | null
+  // "Lo que ganás con este trabajo": beneficios de la obra (fase 46).
+  beneficios?: { titulo: string; descripcion: string }[]
   // Formas de pago que acepta (solo informativas).
   formasPago?: FormasPago
   // Cómo lo ve el cliente: detallado o resumido por secciones (null = detallado).
@@ -394,6 +396,21 @@ export async function generarPdfPresupuesto(entrada: DatosPdf, opciones: { compr
     let yy = y - 32
     for (const r of rs) { texto(r, M + 15, yy, F_TIT, font, TEXTO); yy -= 15.5 }
     y -= alto + 6
+  }
+  // "Lo que ganás con este trabajo": cada beneficio con un tilde verde.
+  const beneficios = soloPagos ? [] : (d.beneficios ?? []).filter((b) => b.titulo?.trim())
+  if (beneficios.length) {
+    y -= 10
+    lugar(60)
+    titulo('Lo que ganás con este trabajo')
+    for (const b of beneficios) {
+      const rd = b.descripcion?.trim() ? partir(b.descripcion.trim(), F_TXT, CW - 26) : []
+      lugar(16 + rd.length * 13.5)
+      icono(M + 7, y + 3.5, 'ok', 7)
+      texto(b.titulo.trim(), M + 22, y, F_TIT, bold, OSCURO); y -= 14
+      for (const r of rd) { texto(r, M + 22, y, F_TXT, font, TEXTO); y -= 13.5 }
+      y -= 7
+    }
   }
   y -= 8
 

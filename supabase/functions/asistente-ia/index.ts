@@ -416,6 +416,13 @@ Devolvé 3 versiones en "opciones", de la más fiel a la más pulida:
 3) Breve: lo esencial en pocas palabras.
 Reglas: no inventes datos, medidas, cantidades, marcas ni lugares que no estén en el texto; conservá los que sí están. Sin precios, sin emojis, sin comillas. Si el texto tiene un salto de línea, la primera línea es el título y lo que sigue es el detalle: respetá ese formato.`
 
+const SISTEMA_BENEFICIOS = `Escribís, para MOVA Tecnología Smart (Mendoza, Argentina: domótica, WiFi, cámaras, alarmas, riego y electricidad), la sección "Lo que ganás con este trabajo" del presupuesto que recibe el cliente.
+Te pasan el nombre de la obra, la descripción de qué se va a hacer y los ítems del presupuesto.
+Devolvé de 3 a 4 beneficios en "opciones", cada uno con:
+- titulo: 2 a 5 palabras, concreto (por ejemplo "WiFi en todo el salón", "Una sola red, sin cortes").
+- texto: una frase de hasta 25 palabras que diga qué gana el cliente en su día a día o en su negocio.
+Reglas: solo beneficios que salgan de lo que se va a hacer; no inventes marcas, medidas, garantías, plazos ni precios. Español rioplatense con voseo, cálido y profesional, sin emojis ni comillas, sin repetir la misma idea.`
+
 const SISTEMA_RECOMENDACIONES = `Escribís, para MOVA Tecnología Smart (Mendoza, Argentina), la sección "Formas de uso y recomendaciones" que se le entrega al cliente junto con su presupuesto u obra terminada.
 - Basate SOLO en los productos y servicios del presupuesto: cómo se usan en el día a día (apps, escenas, control por voz, horarios), cuidados y mantenimiento, qué hacer ante un corte de luz o de internet, y consejos para aprovecharlos.
 - Entre 4 y 8 recomendaciones, cada una una oración clara y concreta (máximo 220 caracteres), en español rioplatense con voseo, tono profesional y cercano.
@@ -482,7 +489,7 @@ Deno.serve(async (req) => {
   const { data: perfil } = await db.from('profiles').select('rol, activo').eq('id', quien.id).maybeSingle()
   const cuerpo = await req.json().catch(() => ({})) as Record<string, unknown>
   const { accion, idea, titulo, descripcion, existentes } = cuerpo
-  const roles = accion === 'factura' ? ['admin', 'contable', 'encargado', 'auxiliar'] : accion === 'informe_obra' || accion === 'recomendaciones' || accion === 'relevamiento' || accion === 'resumen_documento' || accion === 'plano' || accion === 'dictado' || accion === 'informe_fotos' || accion === 'mejorar_descripcion' ? ['admin', 'contable', 'encargado'] : ['admin', 'contable']
+  const roles = accion === 'factura' ? ['admin', 'contable', 'encargado', 'auxiliar'] : accion === 'informe_obra' || accion === 'recomendaciones' || accion === 'relevamiento' || accion === 'resumen_documento' || accion === 'plano' || accion === 'dictado' || accion === 'informe_fotos' || accion === 'mejorar_descripcion' || accion === 'beneficios' ? ['admin', 'contable', 'encargado'] : ['admin', 'contable']
   if (!perfil || !roles.includes(perfil.rol) || perfil.activo === false) return responder({ error: 'No tenés permiso para usar el asistente.' }, 403)
 
   const clave = Deno.env.get('GEMINI_API_KEY')
@@ -839,6 +846,14 @@ Deno.serve(async (req) => {
       if (!texto) return responder({ error: 'Escribí primero la descripción.' }, 400)
       const r = await gemini(clave, `TIPO: ${cuerpo.tipo === 'servicio' ? 'servicio' : 'producto'}${cuerpo.contexto ? `\nCONTEXTO: ${recorte(cuerpo.contexto, 200)}` : ''}\n\nTEXTO:\n${texto}`, lista({ texto: { type: 'STRING' } }), SISTEMA_MEJORAR_DESCRIPCION, 0.3) as { opciones?: { texto: string }[] }
       return responder({ opciones: (r.opciones ?? []).map((o) => recorte(o.texto, 1200)).filter(Boolean).slice(0, 3) })
+    }
+    if (accion === 'beneficios') {
+      const desc = recorte(cuerpo.descripcion, 1500)
+      const tit = recorte(cuerpo.titulo, 160)
+      const its = (Array.isArray(cuerpo.items) ? cuerpo.items : []).slice(0, 30).map((x) => recorte(x, 160)).filter(Boolean)
+      if (!desc && !its.length) return responder({ error: 'Escribí primero qué se va a hacer.' }, 400)
+      const r = await gemini(clave, `OBRA: ${tit || '-'}\nQUÉ SE VA A HACER: ${desc || '-'}\nÍTEMS:\n${its.map((x) => `- ${x}`).join('\n') || '-'}`, lista({ titulo: { type: 'STRING' }, texto: { type: 'STRING' } }), SISTEMA_BENEFICIOS, 0.5) as { opciones?: { titulo: string; texto: string }[] }
+      return responder({ beneficios: (r.opciones ?? []).map((o) => ({ titulo: recorte(o.titulo, 60), descripcion: recorte(o.texto, 220) })).filter((o) => o.titulo).slice(0, 4) })
     }
     if (accion === 'informe_fotos') {
       // Informe de avance con fotos: ordena y redacta lo que anotó el instalador.

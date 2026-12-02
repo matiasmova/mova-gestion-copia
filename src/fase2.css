@@ -4453,3 +4453,15 @@ html[data-tema="oscuro"] .is2{--is-panel:#181e28;--is-panel2:#1e2531;--is-linea:
 .oeDescPie{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
 .oeDescPie>small{font-size:12px;color:#1f7a4d;font-weight:700;padding-top:6px}
 .oeDescPie>small.err{color:#b42318}
+/* Obra: "Lo que ganás con este trabajo" (beneficios para el cliente) */
+.oeBen{display:flex;flex-direction:column;gap:8px;background:#eef8f2;border-left:3px solid #1f8a52;border-radius:12px;padding:12px 14px;margin:0 0 8px}
+.oeBenCab{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.oeBenCab span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.oeBenCab b{font-size:14px;color:#14171c}
+.oeBenCab small{font-size:12px;color:#69707d}
+.oeBenFila{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;background:#fff;border:1px solid #d9eee2;border-radius:10px;padding:8px 10px}
+.oeBenFila input{grid-column:1;border:0;padding:2px 0;font:inherit;font-weight:800;font-size:14.5px;color:#14171c;background:transparent;min-width:0}
+.oeBenFila textarea{grid-column:1;border:0;padding:2px 0;font:inherit;font-size:13.5px;line-height:1.45;color:#3d4552;background:transparent;resize:vertical;min-width:0}
+.oeBenFila button{grid-column:2;grid-row:1 / span 2;align-self:start;border:0;background:transparent;color:#8a929e;font-size:15px;cursor:pointer;padding:2px 4px}
+.oeBenMas{border:1px dashed #9fd3b4;background:#fff;color:#1f7a4d;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.oeBenMas:disabled{opacity:.5;cursor:default}

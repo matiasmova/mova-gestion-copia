@@ -380,6 +380,20 @@ export default function DocumentoPresupuesto({ datos, embebido = false }: Props)
         </Seccion>
       )}
 
+      {/* Lo que ganás con este trabajo (beneficios de la obra) */}
+      {(d.beneficios ?? []).some((b) => b.titulo?.trim()) && (
+        <Seccion texto="Lo que ganás con este trabajo">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+            {(d.beneficios ?? []).filter((b) => b.titulo?.trim()).map((b, i) => (
+              <div key={i} style={{ display: 'flex', gap: '10px', background: '#E6F4EC', borderRadius: '12px', padding: '11px 12px' }}>
+                <Icono estado="ok" tam={20} />
+                <div><strong style={{ color: OSCURO }}>{b.titulo}</strong><div style={{ fontSize: '12.5px', lineHeight: 1.5 }}>{b.descripcion}</div></div>
+              </div>
+            ))}
+          </div>
+        </Seccion>
+      )}
+
       {/* Qué vas a disfrutar */}
       {soluciones.length > 0 && (
         <Seccion texto="Qué vas a disfrutar">
