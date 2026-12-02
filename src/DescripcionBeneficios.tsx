@@ -96,9 +96,13 @@ export default function DescripcionBeneficios({ tabla, id, titulo, items, soloVe
       {faltaSql && <p className="oeError" role="status">Para guardar los beneficios falta correr en Supabase el SQL «fase {sqlFase}» (beneficios).</p>}
       {benError && <p className="oeError" role="alert">{benError}</p>}
       {beneficios.map((b, i) => <div key={i} className="oeBenFila">
-        <input aria-label={`Beneficio ${i + 1}`} value={b.titulo} placeholder="Ej.: WiFi en todo el salón" onChange={(e) => setBeneficios((l) => l.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)))} onBlur={() => void guardarBeneficios()} />
-        <textarea aria-label={`Detalle del beneficio ${i + 1}`} rows={2} value={b.descripcion} placeholder="Qué gana el cliente con esto" onChange={(e) => setBeneficios((l) => l.map((x, j) => (j === i ? { ...x, descripcion: e.target.value } : x)))} onBlur={() => void guardarBeneficios()} />
+        <textarea className="oeBenTit" rows={1} aria-label={`Beneficio ${i + 1}`} value={b.titulo} placeholder="Ej.: WiFi en todo el salón" onChange={(e) => setBeneficios((l) => l.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)))} onBlur={() => void guardarBeneficios()} />
+        <textarea aria-label={`Detalle del beneficio ${i + 1}`} rows={Math.max(2, Math.ceil((b.descripcion.length || 1) / 38))} value={b.descripcion} placeholder="Qué gana el cliente con esto" onChange={(e) => setBeneficios((l) => l.map((x, j) => (j === i ? { ...x, descripcion: e.target.value } : x)))} onBlur={() => void guardarBeneficios()} />
         <button type="button" aria-label="Quitar beneficio" onClick={() => { const l = beneficios.filter((_, j) => j !== i); setBeneficios(l); void guardarBeneficios(l) }}>✕</button>
+        {/* Lo escribís como te salga y la IA propone versiones mejoradas (título en la 1.ª línea, frase en la 2.ª). */}
+        <div className="oeBenIA"><MejorarTextoIA texto={b.titulo || b.descripcion ? `${b.titulo}\n${b.descripcion}`.trim() : ''} tipo="servicio"
+          contexto="Beneficio para el cliente en un presupuesto: primera línea un título corto (2 a 5 palabras), segunda línea una frase de lo que gana el cliente"
+          onCambiar={(t) => { const [ti, ...resto] = t.split('\n'); const l = beneficios.map((x, j) => (j === i ? { titulo: ti.trim(), descripcion: resto.join(' ').trim() } : x)); setBeneficios(l); void guardarBeneficios(l) }} /></div>
       </div>)}
       <div className="oeDescPie">
         <button type="button" className="oeBenMas" disabled={faltaSql} onClick={() => setBeneficios((l) => [...l, { titulo: '', descripcion: '' }])}>＋ Agregar un beneficio</button>
