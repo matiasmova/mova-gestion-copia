@@ -5,6 +5,12 @@ import { importeNeto } from './presupuestoCalculos'
 import type { ItemPresupuesto } from './NuevoPresupuesto'
 import type { ProductoAComparar } from './CompararMercado'
 
+// Beneficios guardados en la obra (jsonb): [{ titulo, descripcion }].
+export function normalizarBeneficios(v: unknown): { titulo: string; descripcion: string }[] {
+  if (!Array.isArray(v)) return []
+  return v.map((x) => ({ titulo: String((x as { titulo?: unknown })?.titulo ?? '').trim(), descripcion: String((x as { descripcion?: unknown })?.descripcion ?? '').trim() })).filter((x) => x.titulo)
+}
+
 // Datos completos del documento del cliente de una obra (presupuesto aceptado
 // + estado de obra). Lo usan el panel de la obra y la vista del documento.
 export async function cargarDocumentoObra(obra: { id: number; nombre_obra: string }, cliente: string): Promise<DatosPdf> {
@@ -14,16 +20,18 @@ export async function cargarDocumentoObra(obra: { id: number; nombre_obra: strin
   if (!p) throw new Error('Esta obra no tiene un presupuesto aceptado activo. Vinculá uno para generar el documento.')
   const [it, ob] = await Promise.all([
     supabase.from('presupuesto_items').select('*').eq('presupuesto_id', p.id).order('orden'),
-    supabase.from('obras').select('descripcion').eq('id', obra.id).maybeSingle(),
+    supabase.from('obras').select('descripcion, beneficios').eq('id', obra.id).maybeSingle()
+      .then((r) => (r.error ? supabase.from('obras').select('descripcion').eq('id', obra.id).maybeSingle() : r)),
   ])
   if (it.error) throw it.error
   // "Usted ha solicitado cotización para": la descripción de la obra (si está), si no la del presupuesto.
   const descObra = ((ob.data as { descripcion?: string | null } | null)?.descripcion ?? '').trim()
+  const beneficios = normalizarBeneficios((ob.data as { beneficios?: unknown } | null)?.beneficios)
   const base: DatosPdf = {
     id: Number(p.id), titulo: p.titulo, descripcion: descObra || p.descripcion || null, fecha: p.fecha,
     validez_dias: p.validez_dias ?? null, notas: p.notas ?? null, total: Number(p.total), subtotal: Number(p.subtotal), descuento: Number(p.descuento),
     items: (it.data ?? []).map((i) => ({ ...i, cantidad: Number(i.cantidad), precio_unitario: Number(i.precio_unitario), costo_unitario: Number(i.costo_unitario || 0), descuento_pct: Number(i.descuento_pct || 0) })) as ItemPresupuesto[],
-    cliente, obra: obra.nombre_obra, soluciones: normalizarSoluciones(p.soluciones),
+    cliente, obra: obra.nombre_obra, soluciones: normalizarSoluciones(p.soluciones), beneficios,
   }
   return completarDatosDocumento(base)
 }
