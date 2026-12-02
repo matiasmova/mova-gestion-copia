@@ -1,4 +1,5 @@
 import { cargarExtrasPendientes, repartirMonto, aplicarCobroAExtras, type ExtraPendiente } from './cobroExtras'
+import { nombreArchivo } from './codigoPresupuesto'
 import DetalleGanancia from './DetalleGanancia'
 import VistaPreviaPdf from './VistaPreviaPdf'
 import { generarPdfPresupuesto, leerModoComprobantes } from './pdfPresupuesto'
@@ -1507,8 +1508,7 @@ function Obras({ obraAbrirId, onObraAbierta, onVerPresupuesto, conIA = false, gr
             const datos = await cargarDocumentoObra(informePagos, cli)
             const linkPago = await asegurarLinkPago(datos).catch(() => null)
             const blob = await generarPdfPresupuesto(datos, { soloPagos: true, comprobantes: leerModoComprobantes(), linkPago })
-            const limpio = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
-            return { blob, nombre: `Informe_de_pagos_${limpio(cli) || 'Cliente'}_${new Date().toISOString().slice(0, 10)}.pdf` }
+            return { blob, nombre: nombreArchivo(cli, informePagos.nombre_obra, datos.id, 'Informe de pagos') }
           }} />
       )}
       {informeObra && (

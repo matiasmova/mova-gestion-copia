@@ -1,4 +1,5 @@
 import { mensajeEnvioPresupuesto, mensajeSeguimientoPresupuesto, linkWhatsAppCliente } from './whatsapp'
+import { descargarArchivo } from './descargarArchivo'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { moneda } from './gestionFormat'
@@ -293,12 +294,7 @@ export default function PresupuestoFicha({
 
   function descargarPdf() {
     if (!listo) return
-    const enlace = document.createElement('a')
-    enlace.href = listo.url
-    enlace.download = nombrePdf
-    document.body.appendChild(enlace)
-    enlace.click()
-    enlace.remove()
+    void descargarArchivo(listo.blob, nombrePdf)
   }
 
   async function compartir() {
