@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import DescripcionBeneficios from './DescripcionBeneficios'
 import { colorDeTexto, hexColor, leerColores, sinColor, type ColorStock } from './categoriasApp'
 import { createPortal } from 'react-dom'
 import { supabase } from './supabase'
@@ -528,6 +529,8 @@ export default function PresupuestoEnVivo({ presupuesto, cliente, obra, onCerrar
             ? <Texto className="pvTitulo" value={titulo} onChange={setTitulo} placeholder="Título del presupuesto" />
             : <h2 className="pvTitulo">{titulo}</h2>}
           <p className="pvCliente">Cliente: <b>{cliente}</b>{obra ? <> · Obra: <b>{obra}</b></> : null}</p>
+          {/* Qué se va a hacer y beneficios: en la obra si ya existe, si no en el presupuesto */}
+          <DescripcionBeneficios key={`${obraId ?? 'p'}-${presupuesto.id}-${ed ? 'e' : 'v'}`} tabla={obraId != null ? 'obras' : 'presupuestos'} id={obraId ?? presupuesto.id} titulo={titulo} items={validos.map((it) => it.descripcion.split('\n')[0])} soloVer={!ed} />
           {!estadoTexto && estado}
 
           {/* Detallado / Resumido: también en "Como lo ve el cliente", para ver cada versión */}

@@ -1,4 +1,5 @@
 import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type RGB, type PDFPage } from 'pdf-lib'
+import { normalizarBeneficios } from './DescripcionBeneficios'
 import logoUrl from './assets/mova-logo.png'
 import { moneda, fechaCorta } from './gestionFormat'
 import type { ItemPresupuesto } from './NuevoPresupuesto'
@@ -65,7 +66,26 @@ export async function completarDatosDocumento(d: DatosPdf): Promise<DatosPdf> {
     d.formasPago !== undefined ? Promise.resolve(d.formasPago) : cargarFormasPago(d.id),
     d.resumenDoc !== undefined ? Promise.resolve(d.resumenDoc) : cargarResumenDoc(d.id),
   ])
-  return { ...d, estado, soluciones, contacto, recomendaciones, formasPago, resumenDoc }
+  // Descripción y beneficios: los de la obra si el presupuesto ya tiene obra; si no, los del presupuesto.
+  let descripcion = d.descripcion ?? null
+  let beneficios = d.beneficios
+  if (beneficios === undefined) {
+    beneficios = []
+    try {
+      const rp = await supabase.from('presupuestos').select('obra_id, beneficios').eq('id', d.id).maybeSingle()
+      const fila = (rp.error ? null : rp.data) as { obra_id?: number | null; beneficios?: unknown } | null
+      beneficios = normalizarBeneficios(fila?.beneficios)
+      const obraId = fila?.obra_id ?? (await supabase.from('presupuestos').select('obra_id').eq('id', d.id).maybeSingle()).data?.obra_id
+      if (obraId != null) {
+        const ro = await supabase.from('obras').select('descripcion, beneficios').eq('id', obraId).maybeSingle()
+        const ob = (ro.error ? (await supabase.from('obras').select('descripcion').eq('id', obraId).maybeSingle()).data : ro.data) as { descripcion?: string | null; beneficios?: unknown } | null
+        if (ob?.descripcion?.trim()) descripcion = ob.descripcion.trim()
+        const bo = normalizarBeneficios(ob?.beneficios)
+        if (bo.length) beneficios = bo
+      }
+    } catch (e) { console.error(e) }
+  }
+  return { ...d, descripcion, beneficios, estado, soluciones, contacto, recomendaciones, formasPago, resumenDoc }
 }
 
 // Recomendaciones guardadas del presupuesto, si se eligió incluirlas.
