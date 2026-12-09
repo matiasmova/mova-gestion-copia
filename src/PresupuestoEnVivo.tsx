@@ -615,9 +615,12 @@ export default function PresupuestoEnVivo({ presupuesto, cliente, obra, onCerrar
             </div>
           )}
 
+          {/* Observaciones: salen en el presupuesto del cliente (campo "notas") */}
+          <ObservacionesPresupuesto presupuestoId={presupuesto.id} editable={ed} />
+
           {ed && extra}
           {ed && (
-            <p className="pvMasOpc">¿Descripción, notas, bonificación general o soluciones? <button type="button" onClick={onEditorCompleto}>Abrir el editor completo</button></p>
+            <p className="pvMasOpc">¿Bonificación general o soluciones? <button type="button" onClick={onEditorCompleto}>Abrir el editor completo</button></p>
           )}
         </div>}
 
@@ -635,4 +638,39 @@ export default function PresupuestoEnVivo({ presupuesto, cliente, obra, onCerrar
     </div>,
     document.body,
   )
+}
+
+// Observaciones del presupuesto (columna "notas"): las ve el cliente en el PDF.
+// Se escriben como salgan y "Corregir con IA" propone versiones prolijas.
+function ObservacionesPresupuesto({ presupuestoId, editable }: { presupuestoId: number; editable: boolean }) {
+  const [texto, setTexto] = useState<string | null>(null)
+  const [estadoG, setEstadoG] = useState<'' | 'sin' | 'guardando' | 'ok' | 'error'>('')
+  const guardado = useRef('')
+  useEffect(() => {
+    let vigente = true
+    void supabase.from('presupuestos').select('notas').eq('id', presupuestoId).maybeSingle().then(({ data }) => {
+      if (!vigente) return
+      const t = (data as { notas?: string | null } | null)?.notas ?? ''
+      guardado.current = t; setTexto(t)
+    })
+    return () => { vigente = false }
+  }, [presupuestoId])
+  async function guardar(nuevo?: string) {
+    const t = (nuevo ?? texto ?? '').trim()
+    if (texto == null || t === guardado.current.trim()) { if (estadoG === 'sin') setEstadoG(''); return }
+    setEstadoG('guardando')
+    const { error } = await supabase.from('presupuestos').update({ notas: t || null }).eq('id', presupuestoId)
+    if (error) { console.error(error); setEstadoG('error'); return }
+    guardado.current = t; setEstadoG('ok')
+  }
+  if (!editable) return texto?.trim() ? <div className="pvObs ver"><small>OBSERVACIONES</small><p>{texto.trim()}</p></div> : null
+  return <div className="pvObs">
+    <label htmlFor={`pvObs${presupuestoId}`}><small>OBSERVACIONES</small><span>Las ve el cliente en el presupuesto</span></label>
+    <textarea id={`pvObs${presupuestoId}`} rows={3} value={texto ?? ''} disabled={texto == null} placeholder="Ej.: los equipos tienen 12 meses de garantía; la obra se coordina con el encargado del salón"
+      onChange={(e) => { setTexto(e.target.value); setEstadoG('sin') }} onBlur={() => void guardar()} />
+    <div className="oeDescPie">
+      <MejorarTextoIA texto={texto ?? ''} tipo="servicio" contexto="Observaciones del presupuesto para el cliente" onCambiar={(t) => { setTexto(t); void guardar(t) }} />
+      <small className={estadoG === 'error' ? 'err' : ''}>{estadoG === 'guardando' ? 'Guardando…' : estadoG === 'ok' ? '✓ Guardado' : estadoG === 'error' ? 'No se pudo guardar' : estadoG === 'sin' ? 'Se guarda al salir del campo' : ''}</small>
+    </div>
+  </div>
 }
