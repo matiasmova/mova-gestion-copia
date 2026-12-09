@@ -4,6 +4,7 @@ import { moneda, fechaCorta } from './gestionFormat'
 import { ESTADOS_TRABAJO, ORDEN_TRABAJO, estadoTrabajo, type EstadoTrabajo } from './estadoTrabajo'
 import { PillTrabajo, VidaTrabajo } from './VidaTrabajo'
 import { numeroWhatsApp } from './whatsapp'
+import NuevaObra from './NuevaObra'
 
 export type ClienteFichaData = {
   id: number
@@ -23,7 +24,7 @@ export type ClienteFichaData = {
 type Obra = { id: number; nombre_obra: string; estado: string | null; porcentaje_avance: number | null; activo?: boolean | null; created_at?: string | null }
 type Presupuesto = { id: number; titulo: string; estado: string; total: number; total_pagado: number; saldo: number; fecha: string; obra_id: number | null; activo?: boolean | null; created_at?: string | null; enviado_at?: string | null; motivo_rechazo?: string | null }
 // Un trabajo: el presupuesto y su obra juntos (o una obra que todavía no tiene presupuesto).
-type Trabajo = { clave: string; titulo: string; estado: EstadoTrabajo; extra?: string; monto: number | null; abrir: (() => void) | null; hist: { fecha: string | null; texto: string }[] }
+type Trabajo = { clave: string; titulo: string; estado: EstadoTrabajo; extra?: string; monto: number | null; abrir: (() => void) | null; hist: { fecha: string | null; texto: string }[]; obraId: number | null; presupuestoId: number | null }
 type Pago = { id: number; monto: number; fecha: string; medio_pago: string | null; obra_id: number | null; presupuesto_id: number | null }
 
 type Props = {
@@ -41,6 +42,18 @@ type Props = {
 export default function ClienteFicha({ cliente, onCerrar, onEditar, onNuevaObra, onNuevoTrabajo, onAbrirObra, onAbrirPresupuesto }: Props) {
   const refTrabajos = useRef<HTMLDivElement>(null)
   const [historial, setHistorial] = useState<string | null>(null)
+  // Editar los datos de una obra (nombre, dirección, fechas, descripción) desde la ficha del cliente.
+  const [obraEditando, setObraEditando] = useState<Parameters<typeof NuevaObra>[0]['obra'] | null>(null)
+  const [recarga, setRecarga] = useState(0)
+  const [clientesLista, setClientesLista] = useState<Parameters<typeof NuevaObra>[0]['clientes'] | null>(null)
+  async function editarObra(id: number) {
+    const { data, error } = await supabase.from('obras').select('id,cliente_id,nombre_obra,direccion,localidad,estado,fecha_inicio,fecha_fin_estimada,descripcion,activo').eq('id', id).maybeSingle()
+    if (error || !data) { console.error(error); window.alert('No se pudo abrir la obra para editarla.'); return }
+    // Todos los clientes, por si la obra quedó cargada a otro cliente por error.
+    const rc = await supabase.from('Clientes').select('id,nombre,apellido,direccion,localidad').order('nombre')
+    setClientesLista(rc.error ? null : (rc.data ?? []) as Parameters<typeof NuevaObra>[0]['clientes'])
+    setObraEditando(data as NonNullable<Parameters<typeof NuevaObra>[0]['obra']>)
+  }
   const refCobros = useRef<HTMLDivElement>(null)
   const irA = (r: React.RefObject<HTMLDivElement | null>) => r.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   // Un cobro lleva a su obra (ahí están los cobros) o, si no tiene, a su presupuesto.
@@ -83,7 +96,7 @@ export default function ClienteFicha({ cliente, onCerrar, onEditar, onNuevaObra,
       setCargando(false)
     }
     cargar()
-  }, [cliente.id])
+  }, [cliente.id, recarga])
 
   const aceptados = presupuestos.filter((p) => p.estado === 'aceptado')
   const contratado = aceptados.reduce((s, p) => s + p.total, 0)
@@ -107,6 +120,7 @@ export default function ClienteFicha({ cliente, onCerrar, onEditar, onNuevaObra,
       clave: `p-${p.id}`, titulo: p.titulo, estado: est, monto: p.total, hist,
       extra: est === 'obra' && obra ? `${Math.round(Number(obra.porcentaje_avance || 0))}%` : est === 'terminado' ? 'falta cobrar' : undefined,
       abrir: p.estado === 'aceptado' && obra && onAbrirObra ? () => onAbrirObra(obra.id) : onAbrirPresupuesto ? () => onAbrirPresupuesto(p.id) : null,
+      obraId: obra?.id ?? null, presupuestoId: p.id,
     })
   }
   // Obras que todavía no tienen ningún presupuesto: se están armando.
@@ -118,6 +132,7 @@ export default function ClienteFicha({ cliente, onCerrar, onEditar, onNuevaObra,
       extra: terminada ? 'sin presupuesto' : 'falta el presupuesto',
       hist: [{ fecha: o.created_at ?? null, texto: 'Creaste la obra' }],
       abrir: onAbrirObra ? () => onAbrirObra(o.id) : null,
+      obraId: o.id, presupuestoId: null,
     })
   }
   trabajos.sort((a, b) => ORDEN_TRABAJO.indexOf(a.estado) - ORDEN_TRABAJO.indexOf(b.estado))
@@ -186,7 +201,12 @@ export default function ClienteFicha({ cliente, onCerrar, onEditar, onNuevaObra,
                     <VidaTrabajo estado={t.estado} />
                     <div className="fichaTrabPie">
                       <PillTrabajo estado={t.estado} extra={t.extra} />
-                      <button type="button" className="fichaHistBtn" aria-expanded={historial === t.clave} onClick={() => setHistorial((h) => (h === t.clave ? null : t.clave))}>🕑 Historial</button>
+                      <span className="fichaTrabBtns">
+                        {t.obraId != null
+                          ? <button type="button" className="fichaHistBtn" onClick={() => void editarObra(t.obraId!)}>✏️ Editar obra</button>
+                          : t.presupuestoId != null && onAbrirPresupuesto && <button type="button" className="fichaHistBtn" title="Abre el presupuesto para editarlo" onClick={() => onAbrirPresupuesto(t.presupuestoId!)}>✏️ Editar</button>}
+                        <button type="button" className="fichaHistBtn" aria-expanded={historial === t.clave} onClick={() => setHistorial((h) => (h === t.clave ? null : t.clave))}>🕑 Historial</button>
+                      </span>
                     </div>
                     {historial === t.clave && (
                       <ol className="fichaHist">
@@ -210,6 +230,8 @@ export default function ClienteFicha({ cliente, onCerrar, onEditar, onNuevaObra,
           )}
         </div>
       </div>
+      {obraEditando && <NuevaObra clientes={clientesLista?.length ? clientesLista : [{ id: cliente.id, nombre: cliente.nombre, apellido: cliente.apellido }]} obra={obraEditando}
+        onCancelar={() => setObraEditando(null)} onGuardada={() => { setObraEditando(null); setRecarga((v) => v + 1) }} />}
     </div>
   )
 }
