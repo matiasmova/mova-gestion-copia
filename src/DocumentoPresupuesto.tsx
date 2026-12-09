@@ -553,7 +553,7 @@ export default function DocumentoPresupuesto({ datos, embebido = false }: Props)
       )}
 
       {notas && (
-        <Seccion texto="Notas">
+        <Seccion texto="Observaciones">
           <div style={{ background: '#F6F7F9', borderRadius: '11px', padding: '12px 14px', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{notas}</div>
         </Seccion>
       )}

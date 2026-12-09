@@ -928,7 +928,7 @@ export async function generarPdfPresupuesto(entrada: DatosPdf, opciones: { compr
     const rn = partir(notas, F_TIT, CW - 24)
     const altoN = 26 + rn.length * 15.5
     lugar(altoN + 30)
-    titulo('Notas')
+    titulo('Observaciones')
     caja(M, y + 6, CW, altoN, { fondo: GRIS_CLARO, r: 8 })
     let yn = y - 10
     for (const r of rn) { texto(r, M + 12, yn, F_TIT, font, TEXTO); yn -= 15.5 }
