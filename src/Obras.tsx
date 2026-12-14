@@ -2,7 +2,7 @@ import { cargarExtrasPendientes, repartirMonto, aplicarCobroAExtras, type ExtraP
 import { nombreArchivo } from './codigoPresupuesto'
 import DetalleGanancia from './DetalleGanancia'
 import VistaPreviaPdf from './VistaPreviaPdf'
-import { generarPdfPresupuesto, leerModoComprobantes } from './pdfPresupuesto'
+import { generarPdfInformePagos } from './pdfInformePagos'
 import { cargarDocumentoObra } from './documentoObra'
 import { asegurarLinkPago } from './pagoLink'
 import { tomarAccionObra } from './accionObra'
@@ -1507,7 +1507,8 @@ function Obras({ obraAbrirId, onObraAbierta, onVerPresupuesto, conIA = false, gr
             const cli = obtenerCliente(informePagos.cliente_id)
             const datos = await cargarDocumentoObra(informePagos, cli)
             const linkPago = await asegurarLinkPago(datos).catch(() => null)
-            const blob = await generarPdfPresupuesto(datos, { soloPagos: true, comprobantes: leerModoComprobantes(), linkPago })
+            if (!datos.estado) throw new Error('No se pudo calcular el estado de cuenta de la obra.')
+            const blob = await generarPdfInformePagos({ id: datos.id, cliente: cli, obra: informePagos.nombre_obra, titulo: datos.titulo, estado: datos.estado, linkPago })
             return { blob, nombre: nombreArchivo(cli, informePagos.nombre_obra, datos.id, 'Informe de pagos', datos.descripcion, datos.titulo) }
           }} />
       )}
